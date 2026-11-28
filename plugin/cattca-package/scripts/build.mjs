@@ -100,6 +100,14 @@ if (!rendered.markup.includes('data-cattca')) {
 const baseCss = await readFile(fileURLToPath(import.meta.resolve('reactive-md/styles.css')), 'utf8');
 const notices = await readFile(path.join(root, 'NOTICES.md'), 'utf8');
 const harnessScript = await readFile(path.join(dist, 'harness', 'harness.js'), 'utf8');
+// Inline module text must not contain sequences that change the HTML script
+// tokenizer state: `<!--` followed by `<script` enters the double-escaped
+// state where `</script>` no longer closes the element. The Unicode escapes
+// keep the JavaScript value identical in strings, regexes and templates.
+const inlineScript = (source) => source
+  .replace(/<\/script/gi, '<\\/script')
+  .replace(/<!--/g, '<\\u0021--')
+  .replace(/<script/gi, '<\\u0073cript');
 const html = `<!doctype html>
 <html lang="en">
 <head>
@@ -113,7 +121,7 @@ ${collected.css}
 <body class="reactive-md-export">
 <div id="reactive-md-document" class="reactive-md-export-root">${rendered.markup}</div>
 <template id="reactive-md-notices"><pre>${notices.replace(/[<>&]/g, (character) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' })[character])}</pre></template>
-<script type="module">${harnessScript.replace(/<\/script/gi, '<\\/script')}</script>
+<script type="module">${inlineScript(harnessScript)}</script>
 </body>
 </html>
 `;

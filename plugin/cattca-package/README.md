@@ -3,8 +3,8 @@
 **English** · [中文](README-ch.md)
 
 A `<cattca>` component package built on the public Reactive MD extension SDK.
-It reads an interactive story from a `cattca` code fence and renders prose,
-choices, text input, a restart action and optional debug state.
+It reads an interactive story from its raw body and renders prose, choices,
+text input, a restart action and optional debug state.
 
 The command syntax is inspired by
 [CattcaJS](https://github.com/raricycms/CattcaJS). This package is an
@@ -47,7 +47,6 @@ Author the component in Markdown:
 ````markdown
 <cattca label="Morning" height="460" debug="{{ debug }}" disabled="{{ lock }}">
 
-```cattca
 你叫莱莉菥。
 现在是早上六点，你醒了。
 
@@ -65,13 +64,14 @@ if 赖床次数 > 2 -> goto 睡过头/>
 </label 睡过头/>
 结局：你睡过头了。
 </exit/>
-```
 
 </cattca>
 ````
 
-The component reads the first `cattca` code fence. If no language is present,
-the first code fence is used. The script itself is not rendered as prose.
+The component body is delivered as raw text, so no nested code fence is
+needed. Nothing inside is parsed as Markdown, interpolation or child
+components. The body closes on a line whose first non-whitespace content is
+exactly `</cattca>`, so keep the closing tag on its own line.
 
 ## Props
 

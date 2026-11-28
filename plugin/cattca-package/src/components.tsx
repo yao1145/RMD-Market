@@ -27,11 +27,7 @@ import {
 export const componentCss = componentCssText;
 
 function readScript(context: LocalComponentContext): string {
-  const items = context.children.items();
-  const preferred = items.find((item) => item.kind === 'code' && item.format === 'cattca');
-  const code = preferred ?? items.find((item) => item.kind === 'code');
-  if (code && code.text.trim()) return code.text;
-  return context.children.text();
+  return context.children.text().trim();
 }
 
 function clampHeight(context: LocalComponentContext): number {
@@ -134,8 +130,8 @@ export function CattcaView(context: LocalComponentContext) {
         </header>
         <p className="rmd-cattca-error" role="alert">
           {context.locale.t(
-            'Add a fenced code block tagged cattca inside this component.',
-            '请在组件内添加一个标记为 cattca 的代码围栏来编写剧本。',
+            'Write the Cattca script directly inside this component.',
+            '请直接在组件内编写 Cattca 剧本。',
           )}
         </p>
       </section>

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   chooseCattca,
+  cattca,
   compileCattca,
   evaluateCattcaExpression,
   startCattca,
@@ -95,9 +96,11 @@ test('an unclosed command block reports a parse error', () => {
   assert.equal(state.finished, true);
 });
 
-test('the shipped sample loops, branches and reaches every ending class', () => {
-  const match = /```cattca\n([\s\S]*?)\n```/.exec(sampleDocument);
-  assert.ok(match, 'sample document must contain a cattca code block');
+test('the component reads its script from a raw body', () => {
+  assert.equal(cattca.structure.rule, 'raw-body');
+  assert.ok(!sampleDocument.includes('```cattca'));
+  const match = /<cattca\b[^>]*>\n([\s\S]*?)\n<\/cattca>/.exec(sampleDocument);
+  assert.ok(match, 'sample document must contain a cattca component');
   const program = compileCattca(match[1]);
   assert.equal(program.error, null);
 

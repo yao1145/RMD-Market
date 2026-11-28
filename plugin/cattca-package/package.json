@@ -1,6 +1,6 @@
 {
   "name": "reactive-md-cattca-package",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "description": "A <cattca> interactive-fiction component package for Reactive MD, inspired by CattcaJS.",
@@ -20,7 +20,7 @@
     "typecheck": "node node_modules/typescript/bin/tsc --noEmit"
   },
   "peerDependencies": {
-    "reactive-md": "^0.8.0",
+    "reactive-md": "^0.9.3",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },

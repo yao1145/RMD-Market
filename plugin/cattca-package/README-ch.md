@@ -2,7 +2,7 @@
 
 **中文** · [English](README.md)
 
-基于公开扩展 SDK 的 `<cattca>` 组件包。它从一个 `cattca` 代码围栏读取互动小说剧本，渲染正文、选项、文本输入、重开按钮和调试状态。
+基于公开扩展 SDK 的 `<cattca>` 组件包。它从组件正文（raw body）读取互动小说剧本，渲染正文、选项、文本输入、重开按钮和调试状态。
 
 语法参考 [CattcaJS](https://github.com/raricycms/CattcaJS)。本实现是独立的安全子集，不嵌入 CattcaJS，也不会用 `eval` 或 `new Function` 执行剧本。
 
@@ -32,7 +32,6 @@ export const { config, reactConfig } = host;
 ````markdown
 <cattca label="床与晨光" height="460" debug="{{ debug }}" disabled="{{ lock }}">
 
-```cattca
 你叫莱莉菥。
 现在是早上六点，你醒了。
 
@@ -50,12 +49,11 @@ if 赖床次数 > 2 -> goto 睡过头/>
 </label 睡过头/>
 结局：你睡过头了。
 </exit/>
-```
 
 </cattca>
 ````
 
-组件只读取第一个 `cattca` 代码围栏（没有语言标记时取第一个代码围栏）。剧本不会显示在正文里。
+组件正文按原文（raw body）交付，无需再嵌套代码围栏。正文内的 Markdown、插值和子组件都不会被解析。正文只在一行的第一个非空白内容恰好为 `</cattca>` 时结束，因此结束标签要单独成行。
 
 ## 属性
 
