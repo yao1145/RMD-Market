@@ -2,7 +2,7 @@
 
 RMD Product UI is a warm product-interface language for working documents: a paper workspace, white surfaces, near-black ink and one vivid blue accent. The references are modern product workspaces, settings surfaces and data tools — not marketing pages, neon dashboards, terminal consoles or editorial print.
 
-Measurement basis: ReactiveMD Product UI `0.9.2`. The skill is self-contained; no source checkout is required.
+Measurement basis: ReactiveMD Product UI `0.10.1`. The skill is self-contained; no source checkout is required.
 
 ## Intent
 

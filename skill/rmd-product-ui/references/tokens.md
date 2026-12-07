@@ -1,6 +1,6 @@
 # RMD Product UI token register
 
-Measurement basis: ReactiveMD Product UI `0.9.2`, captured 2026-11-24.
+Measurement basis: ReactiveMD Product UI `0.10.1`, captured 2026-12-07.
 
 Canonical machine-readable data: [`../assets/tokens.json`](../assets/tokens.json). Generated CSS: `node scripts/rmd-ui.mjs tokens`.
 
@@ -17,7 +17,7 @@ The portable emitter applies a prefix (`--ui-*` by default), a custom prefix, or
 
 ## Measurement basis
 
-These are the applied values in ReactiveMD Product UI `0.9.2`, captured 2026-11-24. The skill is self-contained: no source checkout is required. If you target a different ReactiveMD release or another product, verify the values against that system before treating them as identical.
+These are the applied values in ReactiveMD Product UI `0.10.1`, captured 2026-12-07. The skill is self-contained: no source checkout is required. If you target a different ReactiveMD release or another product, verify the values against that system before treating them as identical.
 
 ## Rules that are easy to get wrong
 
@@ -33,9 +33,10 @@ These are the applied values in ReactiveMD Product UI `0.9.2`, captured 2026-11-
 | Token | Value |
 | --- | --- |
 | `--font-sans` | `"Inter", "Segoe UI Variable", "Segoe UI", ui-sans-serif, system-ui, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif` |
+| `--font-serif` | `Georgia, "Times New Roman", "Noto Serif CJK SC", "Songti SC", SimSun, serif` |
 | `--font-mono` | `"JetBrains Mono", "Cascadia Code", "SFMono-Regular", "Consolas", "Liberation Mono", monospace` |
 
-The CJK fallbacks are deliberate. Keep a 1.7 body line height for mixed Chinese/English text; do not tighten body leading to 1.4 to match a Latin-only mockup.
+The CJK fallbacks are deliberate. Keep a 1.7 body line height for mixed Chinese/English text; do not tighten body leading to 1.4 to match a Latin-only mockup. `--font-serif` is an available alias for serif text; the reference system does not require a serif role.
 
 ## Type
 

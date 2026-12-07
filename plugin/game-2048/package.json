@@ -5,7 +5,7 @@
   "type": "module",
   "description": "A self-contained <game-2048> component package for ReactiveMD.",
   "peerDependencies": {
-    "reactive-md": "^0.9.1",
+    "reactive-md": "^0.10.1",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   }

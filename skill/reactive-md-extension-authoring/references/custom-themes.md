@@ -66,7 +66,7 @@ theme/paper/
 }
 ```
 
-Every field except `theme.css` is optional. The directory name supplies the default name, `local/theme/<directory>` supplies the default package ID, and the version defaults to `0.0.0`.
+Every field except `theme.css` is optional. The directory name supplies the default name, `local/theme/<directory>` supplies the default package ID, and the version defaults to `0.0.0`. `theme.json` may also set `fonts`, an alias map for author-facing font names; each family must be declared by the theme's `@font-face`.
 
 `theme.css`:
 
@@ -104,10 +104,11 @@ export const paper = defineLocalTheme({
 
 `defineLocalTheme`:
 
-- validates protocol, name, version, both color schemes and resource budgets;
+- validates protocol, name, version, both color schemes, font aliases and resource budgets;
 - scopes selectors to `[data-rmd-theme="paper"]`;
 - places rules in `@layer rmd.themes`;
-- namespaces `@font-face` family names and rewrites matching `font-family` / `font` references;
+- namespaces `@font-face` family names and rewrites matching `font-family`, `font`, `--font-sans`, `--font-serif` and `--font-mono` references;
+- accepts a `fonts` alias map and rewrites each alias to its scoped family name;
 - accepts inline `data:` URLs only and rejects network references, `@import`, `@keyframes` and CSS escapes outside strings;
 - freezes the result so resources can go directly to rendering, SSR and export.
 
@@ -195,6 +196,7 @@ A theme inherits the complete default variable set and overrides only what it ne
   --code-ink: #2b2620;
 
   --font-sans: "Paper Sans", system-ui, sans-serif;
+  --font-serif: "Paper Serif", Georgia, serif;
   --font-mono: "Paper Mono", ui-monospace, monospace;
   --radius-control: 4px;
   --radius-card: 8px;
@@ -240,7 +242,7 @@ Public variables:
 | Status | `--info`, `--info-soft`, `--success`, `--success-soft`, `--success-line`, `--warning`, `--warning-soft`, `--warning-line`, `--danger`, `--danger-soft`, `--danger-line`, `--neutral-soft` |
 | Focus | `--focus`, `--focus-outline`, `--focus-ring` |
 | Data and code | `--chart-1`–`--chart-8`, `--chart-grid`, `--chart-axis`, `--code-bg`, `--code-bg-deep`, `--code-ink` |
-| Fonts | `--font-sans`, `--font-mono`, `--text-xs`–`--text-xl`, `--text-2xl`, `--text-h5`, `--text-h6`, `--text-block-title`, `--text-block-subtitle` |
+| Fonts | `--font-sans`, `--font-serif`, `--font-mono`, `--text-xs`–`--text-xl`, `--text-2xl`, `--text-h5`, `--text-h6`, `--text-block-title`, `--text-block-subtitle` |
 | Line height and weight | `--leading-tight`, `--leading-snug`, `--leading-normal`, `--leading-relaxed`, `--weight-regular`, `--weight-medium`, `--weight-semibold`, `--weight-bold` |
 | Spacing | `--space-1`–`--space-7`, `--field-gap` |
 | Radius | `--radius-control`, `--radius-card`, `--radius-panel`, `--radius-pill`, `--radius-field`, `--radius-field-multiline` |
@@ -349,6 +351,9 @@ The `themes` prop cannot be combined with `reactConfig`; when using `reactConfig
 
 - Directory mode: place fonts and images in the theme directory and reference them with relative `url()` or `@import`; discovery inlines them.
 - Package mode: use only `data:` URLs in CSS; convert local files to data URLs before passing them to `defineLocalTheme`.
+- Register author-facing aliases through the `fonts` field of `theme.json` (directory mode) or the `fonts` option of `defineLocalTheme` (package mode), mapping an alias to a family declared by the theme's `@font-face`. The SDK rewrites the alias to the scoped family name.
+- Aliases use lowercase kebab-case; `sans`, `serif` and `mono` are reserved for the theme font tokens. When the host and the selected theme register the same alias, the theme wins.
+- Hosts register host-wide aliases with `createReactHost({ fonts })` and `defineLocalFont`; `<text font="alias" size="20">` consumes host and theme aliases.
 - `@font-face` family names are namespaced; matching `font-family` and `font` references are rewritten. Complex `font` shorthands such as `font: var(--size) Brand` fail when local fonts are declared; use an explicit size and `font-family`.
 - Remote fonts, remote images, `@import` and `@keyframes` are unsupported in theme packages.
 

@@ -9,7 +9,7 @@ Authoritative documents:
 - [Extension SDK](https://github.com/yao1145/ReactiveMD/blob/main/docs/integration/extension-sdk-en.md)
 - [Component protocol](https://github.com/yao1145/ReactiveMD/blob/main/docs/development/component-protocol-en.md)
 
-Current component protocol: `reactive-md-component/v1`. SDK contract `0.7.0`, shipped with `reactive-md@0.8.0`.
+Current component protocol: `reactive-md-component/v1`. SDK contract `0.7.0`, shipped since `reactive-md@0.8.0` and unchanged in `0.10.1`.
 
 ## 1 Choose the integration surface
 
@@ -113,9 +113,10 @@ Supported kinds: `'string' | 'number' | 'boolean' | 'enum'`.
 | `color` | Color attribute |
 | `coerce: 'text'` | Coerce scalar interpolations to display text |
 | `nullable` | Allow an explicit `null` |
+| `allowPositiveNumber` | For `kind: 'enum'`, also accept finite positive numeric literals; they reach the component as strings |
 | `description` | Localized help text, excluded from the semantic digest |
 
-Dynamic numeric props reach the implementation as numbers. Number, boolean and enum props accept interpolation only with `dynamic: true`; string props accept interpolation unless `static: true` or `dynamic: false`. A prop used as `step` must be static. `min`/`max` may reference dynamic props; the runtime checks both the prop range and integer constraints.
+Dynamic numeric props reach the implementation as numbers. Number, boolean and enum props accept interpolation only with `dynamic: true`; string props accept interpolation unless `static: true` or `dynamic: false`. A prop used as `step` must be static. `min`/`max` may reference dynamic props; the runtime checks both the prop range and integer constraints. The editor suggests declared enum values.
 
 ### 3.3 Bindings
 
@@ -169,6 +170,7 @@ Numeric sharing: an external component with `family: 'number'` can share a param
 | `options` | `option` children |
 | `tabs` / `steps` | Matching child sequences |
 | `components` | Restricted component set |
+| `raw-body` | One lazy, unparsed raw text body; container form only |
 
 Common combinations:
 
@@ -184,6 +186,10 @@ structure: { rule: 'none' }
 ```
 
 `structure.label` controls whether the author must write `label` (`none`, `required`, `optional`). Containers render through `ctx.children.render()`; children continue to parse as Markdown and ReactiveMD.
+
+A `raw-body` container (also `body: 'raw'` in a legacy host schema) delivers exactly one lazy `rawBody` child. The body closes only on a line whose first non-whitespace content is exactly `</name>`, so put the close tag on its own line. The delivered value is the dedented source with line endings kept; Markdown, component tags, `{{ }}`, entities, escapes and formulas inside stay literal. `ctx.children.render()` emits the value as one escaped text node in interactive, SSR and static output; a host that inserts the string into its own HTML owns that escaping. The compile option `limits.maxRawBodyChars` bounds one body (default 100,000 UTF-16 units, at most 1,000,000, counted before dedenting and excluding both tags); a required body (`min > 0`) reports the children-minimum diagnostic when blank. The catalog and authoring data report `bodyKind: 'raw'` and synthesize `<name>\n\n</name>` (a literal `…` line when required) unless `authoring.insertText` is supplied. Analysis treats the body as opaque.
+
+`rules` (optional) declares reusable compile or state semantics. For example, `{ kind: 'required-one-of', attributes: ['color', 'size'] }` requires at least one listed attribute in the source; listed attributes must be declared props. Rule kinds and the kernel primitives they use are described by the public types.
 
 ### 3.5 Capabilities
 
@@ -301,6 +307,7 @@ Without `css`, every resource ID in `styles` must be supplied by `resources` or 
 - Timer effects return immediately in static mode and clean up on unmount. Pause when hidden where appropriate.
 - Clear local selection, search or expansion after a panel reset by observing `resetToken`.
 - The React adapter isolates descendant render failures as placeholders and diagnostics; do not swallow diagnostics with an error boundary.
+- Render a `raw-body` container only through `ctx.children.render()`; it emits one escaped text node and never HTML. Never pass raw body text to `dangerouslySetInnerHTML` or a Markdown/HTML renderer.
 - Offline components do not depend on the network. Use `ctx.services` for randomness, time and scheduling instead of reading globals.
 
 ### 4.3 Accessibility
@@ -460,11 +467,19 @@ export const host = createReactHost({
 
 // Preview / editor
 <LocalReactiveDocument source={source} reactConfig={host.reactConfig} />
-// Compiler and Worker
-compileLocal(source, { config: host.config })
+// Compiler, editor and Worker
+compileLocal(source, host.compileOptions)
 // SSR / export
 renderLocalStaticDocument({ document, runtime, reactConfig: host.reactConfig, resources: host.resources })
 ```
+
+`host` exposes `config`, `reactConfig`, `compileOptions`, `resources`, `css` and `notices`. Pass `host.compileOptions` to compilers, editors and Workers, `host.reactConfig` to renderers, `host.resources` to SSR and export, and `host.notices` to export; load `host.css` when injecting styles manually.
+
+Fonts: `defineLocalFont({ alias, source })` from `reactive-md/sdk` accepts an inline WOFF/WOFF2 data URL and returns `{ fonts, resource }`. Pass `fonts: brand.fonts` and `resources: [brand.resource]` to `createReactHost`; authors then write `<text font="brand" size="20">`. Directory-mode Vite hosts can register host-wide aliases with `reactiveMd({ fonts: { display: 'Georgia' } })`. Theme aliases (`defineLocalTheme({ fonts })` or `theme.json` `fonts`) override host aliases for the selected theme; `sans`, `serif` and `mono` refer to the theme tokens.
+
+Packed and deferred hosts: `reactive-md/react/packed` exports `createReactHost({ presets })`, `deriveLocalReactPreset(pack, { include })` (or `{ exclude }`) and `createDeferredReactConfig(config, { components, resolver, resolveSync })`. Per-component entries at `reactive-md/presets/default/packs/react/component/*` keep unselected views out of the bundle; `packStyleManifest` from `reactive-md/presets/default/packs/styles` maps components to style IDs and packs/resources to CSS files, and the `reactive-md/presets/default/packs/css/<pack>.css` / `.../css/resources/*.css` entries load the CSS. The async `resolver({ name, definition, signal })` shares one request per definition, aborts when its last subscriber leaves, and `resolveSync({ name, definition })` serves SSR and hydration.
+
+After compiling, `document.usedComponents` (also `program.usedComponents` in the single-pass compiler) lists distinct component names in first-use order, including built-in, SDK and declared legacy host components. Use it to preload implementations and select CSS; older documents may omit it.
 
 Equivalent manual composition:
 
@@ -492,12 +507,17 @@ Suggested package entries:
 
 `defineReactComponentPackage` produces `definition`, `components` and `resources`; `createReactHost` merges the default preset, themes, resources and notices. Keep the manifest plain data and React code in a separate entry so Workers receive only serializable configuration.
 
+Pure cross-stage types and helpers shared by the SDK, the language core and component packages are published as `reactive-md/contracts` (limits, kernel types, schema/value/name helpers). Import them from that entry instead of deep engine paths.
+
 ## 8 Static, SSR and offline export
 
 - `renderStatic` is optional and falls back to `render`. Write a separate renderer when the layout differs.
 - Static rendering receives read-only binding handles; shared binding writes are rejected. Component React state, timers and event handlers still work.
+- Runtime-free rendering: a document compiled with `requiresRuntime: false` renders through `LocalStaticDocumentView` from `reactive-md/react/static` or `renderLocalStaticMarkup` from `reactive-md/react/static/server`. The manifest must declare `static: true` and every attribute must be literal; `renderStatic` (or a static-safe `render`) supplies the output. Static components render through the host's `reactConfig` implementations (packs for packed hosts), and one failing component or slot leaves its siblings intact.
+- Legacy `hostComponents` with literal attributes also render in both static entry points: pass `hostData` and `hostRenderer(node, data, ctx)` directly. Synchronous data is looked up as `kind:ref`, and only `undefined` means missing; `resolveHostData({ kind, ref, signal })` supplies missing keyed data after hydration, while the server and first client render share a loading placeholder.
 - Strict SSR uses `renderLocalStaticDocument`; check `ok` before reading `markup`. Pass the same `resources` used by preview and export.
 - Offline single-file export uses `buildLocalStandaloneBundle`; the entry module exports `config`, `reactConfig`, `root`, `allowlist`, `resources` and `notices`. Tag names and URLs in documents never trigger code downloads.
+- When you assemble your own HTML around a runtime script, pass the script through `escapeInlineScript` (`reactive-md` or `reactive-md/export`); it prevents `</script` from closing the element and `<!--` + `<script` from entering the tokenizer's double-escaped state, without changing string, template or regular-expression values.
 - When a component declares `styles`, SSR, compliance and export must receive CSS resources with the same IDs.
 - Package builds reject remote references, directory escapes, cycles, conflicts, budget overruns and implementations that do not support offline export.
 

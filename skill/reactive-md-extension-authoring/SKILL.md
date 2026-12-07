@@ -7,7 +7,7 @@ description: "Create ReactiveMD custom components and themes. Use when adding pl
 
 Components register new document tags; themes change visuals only. For document authoring, use `reactive-md-authoring`.
 
-Contracts: component `reactive-md-component/v1`, theme `reactive-md-theme-1`, SDK `0.7.0` (`reactive-md@0.8.0`), styles `reactive-md-styles-1`.
+Contracts: component `reactive-md-component/v1`, theme `reactive-md-theme-1`, SDK contract `0.7.0` (shipped since `reactive-md@0.8.0`, unchanged in `0.10.1`), styles `reactive-md-styles-1`.
 
 References:
 
@@ -83,14 +83,16 @@ Key fields:
 | --- | --- |
 | `id` / `name` / `version` | Stable identity, document tag name (lowercase kebab-case), component version |
 | `form` | `leaf`, `inline` or `container` |
-| `props` | `string`, `number`, `boolean`, `enum`; `required`, `default`, `dynamic`, `static`, range, integer, enum, pattern |
+| `props` | `string`, `number`, `boolean`, `enum`; `required`, `default`, `dynamic`, `static`, range, integer, enum values/`allowPositiveNumber`, pattern |
 | `bindings` | Primary `value` or named slots; `kind`, `family`, `bind`, `initial`, `initialRule`, `constraints` |
-| `structure` | Leaf `{ rule: 'none' }`; Markdown container `{ rule: 'any', label: 'optional' }`; inline `{ rule: 'inline' }` |
+| `structure` | Leaf `{ rule: 'none' }`; Markdown container `{ rule: 'any', label: 'optional' }`; inline `{ rule: 'inline' }`; raw container `{ rule: 'raw-body' }` (container form only) |
 | `capabilities` | `interactive`, `static`, `ssr`, `offline`; at least one of interactive or static |
 | `authoring` | Localized `title`/`description`, `category`, compilable `insertText` |
 | `styles` | CSS resource IDs in package mode; directory mode collects `component.css` and omits this |
 
-Prop interpolation: string props accept interpolation unless `static: true` or `dynamic: false`; number, boolean and enum props require `dynamic: true` to accept `{{ }}`. A prop used as `step` must be static.
+Prop interpolation: string props accept interpolation unless `static: true` or `dynamic: false`; number, boolean and enum props require `dynamic: true` to accept `{{ }}`. A prop used as `step` must be static. An enum prop with `allowPositiveNumber: true` also accepts finite positive numeric literals and delivers them as strings.
+
+Raw bodies: `structure: { rule: 'raw-body' }` (container form only) delivers one lazy, unparsed `rawBody` child. The body closes only on a line whose first non-whitespace content is exactly `</name>`; `ctx.children.render()` emits the dedented source as escaped text in interactive, SSR and static output. Nothing inside becomes Markdown, interpolation or a child tag; the compile option `limits.maxRawBodyChars` bounds one body (default 100,000 UTF-16 units, at most 1,000,000).
 
 Bindings: a numeric slot can share a parameter with built-in `<number>`/`<slider>` when static `min`/`max`/`step` match and dynamic bounds use the same expression. A parameter has at most one explicit `initial`. Named slots are exclusive by default; `range-slider` uses `start`/`end`, `coordinate` uses `x`/`y`, and `slotRelations` declares their order.
 
@@ -152,6 +154,9 @@ Implementation rules:
 - Accessible names, keyboard operation, visible focus and disabled feedback are part of the component.
 - Offline components do not depend on the network. Use `ctx.services` for randomness, time and scheduling.
 - The React adapter isolates descendant render failures as placeholders and diagnostics.
+- Render a `raw-body` container through `ctx.children.render()`: it emits one escaped text node, never HTML.
+
+Static and runtime-free output: `renderStatic` (or `render`) also runs in `LocalStaticDocumentView` (`reactive-md/react/static`) and `renderLocalStaticMarkup` (`reactive-md/react/static/server`). A document renders there only when it compiles with `requiresRuntime: false`, the manifest declares `static: true`, and every attribute is literal.
 
 ## Component CSS
 
@@ -214,7 +219,13 @@ import ratingPackage from 'acme-rating/react';
 export const host = createReactHost({ packages: [ratingPackage] });
 ```
 
-`host` exposes `config`, `reactConfig`, `resources` and `css`. Pass the same objects to preview, editor, SSR and offline export. `defineReactComponentPackage` uses `id + '.css'` as the default CSS resource ID; explicit `resources` IDs must match manifest `styles`.
+`host` exposes `config`, `reactConfig`, `compileOptions`, `resources`, `css` and `notices`. Pass `host.compileOptions` to compilers, editors and Workers, `host.reactConfig` to renderers, `host.resources` to SSR and export, and `host.notices` to export; load `host.css` when injecting styles yourself. After compiling, `document.usedComponents` lists the used tag names in first-use order for preloading implementations and CSS. `defineReactComponentPackage` uses `id + '.css'` as the default CSS resource ID; explicit `resources` IDs must match manifest `styles`.
+
+Fonts: `defineLocalFont({ alias, source })` from `reactive-md/sdk` accepts an inline WOFF/WOFF2 data URL and returns `{ fonts, resource }`; pass `fonts: brand.fonts, resources: [brand.resource]` to `createReactHost`. Authors use `<text font="brand" size="20">`. Themes register aliases through `defineLocalTheme({ fonts })` or `theme.json` `fonts`; the selected theme wins, and `sans`, `serif`, `mono` stay reserved for theme tokens.
+
+Packed and deferred hosts: `reactive-md/react/packed` exports `createReactHost({ presets })`, `deriveLocalReactPreset(pack, { include })` (or `{ exclude }`) and `createDeferredReactConfig(config, { components, resolver, resolveSync })`. Per-component views at `reactive-md/presets/default/packs/react/component/*` keep unselected implementations out of the bundle; `packStyleManifest` (`reactive-md/presets/default/packs/styles`) and the `reactive-md/presets/default/packs/css/*` entries map components to styles. The async resolver shares one request per definition, aborts when its last subscriber leaves, and `resolveSync` serves SSR and hydration.
+
+Pure cross-stage types and helpers shared with the language core are published as `reactive-md/contracts`; import them from that entry instead of deep paths.
 
 # Custom themes
 
@@ -283,7 +294,9 @@ export const paper = defineLocalTheme({
 });
 ```
 
-`defineLocalTheme` validates protocol, name, version, both color schemes and resource budgets; scopes selectors to `[data-rmd-theme="paper"]`; places rules in `@layer rmd.themes`; namespaces `@font-face` family names and rewrites matching references; accepts inline `data:` URLs only and rejects network references, `@import`, `@keyframes` and CSS escapes outside strings; and freezes the result.
+`defineLocalTheme` validates protocol, name, version, both color schemes, font aliases and resource budgets; scopes selectors to `[data-rmd-theme="paper"]`; places rules in `@layer rmd.themes`; namespaces `@font-face` family names and rewrites matching `font-family`, `font`, `--font-sans`, `--font-serif` and `--font-mono` references; accepts inline `data:` URLs only and rejects network references, `@import`, `@keyframes` and CSS escapes outside strings; and freezes the result.
+
+Themes may register author-facing font aliases with `fonts: { display: 'Paper Display' }`, mapping each alias to a family declared by the theme's `@font-face` (directory `theme.json` accepts the same `fonts` field). Aliases use lowercase kebab-case; `sans`, `serif` and `mono` are reserved for the theme font tokens, and the selected theme's aliases override host aliases.
 
 Compose themes:
 
@@ -348,7 +361,7 @@ Common public variables:
 | Status | `--info`, `--info-soft`, `--success`, `--success-soft`, `--success-line`, `--warning`, `--warning-soft`, `--warning-line`, `--danger`, `--danger-soft`, `--danger-line`, `--neutral-soft` |
 | Focus | `--focus`, `--focus-outline`, `--focus-ring` |
 | Data and code | `--chart-1`–`--chart-8`, `--chart-grid`, `--chart-axis`, `--code-bg`, `--code-bg-deep`, `--code-ink` |
-| Fonts | `--font-sans`, `--font-mono`, `--text-xs`–`--text-xl`, `--text-2xl`, `--text-h5`, `--text-h6`, `--text-block-title`, `--text-block-subtitle` |
+| Fonts | `--font-sans`, `--font-serif`, `--font-mono`, `--text-xs`–`--text-xl`, `--text-2xl`, `--text-h5`, `--text-h6`, `--text-block-title`, `--text-block-subtitle` |
 | Line height and weight | `--leading-tight`, `--leading-snug`, `--leading-normal`, `--leading-relaxed`, `--weight-regular`, `--weight-medium`, `--weight-semibold`, `--weight-bold` |
 | Spacing | `--space-1`–`--space-7`, `--field-gap` |
 | Radius | `--radius-control`, `--radius-card`, `--radius-panel`, `--radius-pill`, `--radius-field`, `--radius-field-multiline` |

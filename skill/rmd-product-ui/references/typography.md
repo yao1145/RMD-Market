@@ -2,7 +2,11 @@
 
 The type system is a working-document system: 16px body, 1.7 leading, a 720px measure, a compact 12–28px scale and a small set of weights. Hierarchy comes from size, weight and ink level before it comes from rules or boxes.
 
-Measurement basis: ReactiveMD Product UI `0.9.2`. The skill is self-contained; no source checkout is required.
+Measurement basis: ReactiveMD Product UI `0.10.1`. The skill is self-contained; no source checkout is required.
+
+## Fonts
+
+Body and control text use the sans stack; code and technical readouts use mono. The default theme also exposes `--font-serif` (`Georgia, "Times New Roman", "Noto Serif CJK SC", "Songti SC", SimSun, serif`) as an available alias for serif text; no serif role is required by the system.
 
 ## Reading model
 

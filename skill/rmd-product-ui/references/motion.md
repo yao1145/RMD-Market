@@ -2,7 +2,7 @@
 
 Motion is functional, short and reversible. It confirms a state change, reveals a layer or moves a selection. It does not decorate, bounce or loop for attention. The system uses one tween curve for CSS and an optional critically damped spring layer for gesture-driven UI.
 
-Measurement basis: ReactiveMD Product UI `0.9.2`. The skill is self-contained; no source checkout is required.
+Measurement basis: ReactiveMD Product UI `0.10.1`. The skill is self-contained; no source checkout is required.
 
 ## Contract
 

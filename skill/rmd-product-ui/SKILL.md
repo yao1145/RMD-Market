@@ -5,7 +5,7 @@ description: "Apply, extend, or audit the ReactiveMD Product UI design language.
 
 # RMD Product UI design language
 
-This skill packages the ReactiveMD Product UI default theme from ReactiveMD 0.9.2. It is self-contained and works without a ReactiveMD checkout. [assets/tokens.json](assets/tokens.json) is the canonical token data. For other ReactiveMD versions, verify the target theme values.
+This skill packages the ReactiveMD Product UI default theme from ReactiveMD 0.10.1. It is self-contained and works without a ReactiveMD checkout. [assets/tokens.json](assets/tokens.json) is the canonical token data. For other ReactiveMD versions, verify the target theme values.
 
 ## Quick start
 
